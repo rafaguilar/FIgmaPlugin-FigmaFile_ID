@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Google Sheets Component Generator</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      margin: 0;
+      padding: 20px;
+      background: #ffffff;
+      color: #333;
+    }
+    
+    .container {
+      max-width: 360px;
+      margin: 0 auto;
+    }
+    
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 20px 0;
+      color: #333;
+    }
+    
+    .form-group {
+      margin-bottom: 16px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+      color: #333;
+    }
+    
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #18a0fb;
+    }
+    
+    .button {
+      width: 100%;
+      padding: 12px;
+      background: #18a0fb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    
+    .button:hover:not(:disabled) {
+      background: #1592e6;
+    }
+    
+    .button:disabled {
+      background: #bdc3c7;
+      cursor: not-allowed;
+    }
+    
+    .button.secondary {
+      background: #f8f9fa;
+      color: #495057;
+      border: 1px solid #dee2e6;
+    }
+    
+    .button.test {
+      background: #6c757d;
+      margin-bottom: 16px;
+    }
+    
+    .status {
+      padding: 12px;
+      margin: 16px 0;
+      border-radius: 6px;
+      font-size: 13px;
+      display: none;
+      border-left: 4px solid;
+    }
+    
+    .status.info {
+      background: #e3f2fd;
+      color: #1976d2;
+      border-left-color: #2196f3;
+    }
+    
+    .status.success {
+      background: #e8f5e8;
+      color: #2e7d32;
+      border-left-color: #4caf50;
+    }
+    
+    .status.error {
+      background: #ffebee;
+      color: #c62828;
+      border-left-color: #f44336;
+    }
+    
+    .help-text {
+      font-size: 12px;
+      color: #666;
+      margin-top: 4px;
+    }
+    
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 Google Sheets Component Generator</h1>
+    
+    <div class="form-group">
+      <label for="apiKey">Google Sheets API Key:</label>
+      <input type="password" id="apiKey" placeholder="Enter your API key" onchange="validateInputs()">
+      <div class="help-text">Get this from Google Cloud Console → APIs & Credentials</div>
+    </div>
+    
+    <div class="form-group">
+      <label for="spreadsheetId">Spreadsheet ID:</label>
+      <input type="text" id="spreadsheetId" placeholder="e.g., 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" onchange="validateInputs()">
+      <div class="help-text">Found in your Google Sheets URL between /d/ and /edit</div>
+    </div>
+    
+    <button class="button test" id="testBtn" onclick="testConnection()" disabled>
+      Test Connection
+    </button>
+    
+    <div class="status" id="status"></div>
+    
+    <div class="loading" id="loading">
+      <div>Processing...</div>
+    </div>
+    
+    <button class="button" id="generateBtn" onclick="startGeneration()" disabled>
+      Generate Figma Files
+    </button>
+    
+    <button class="button secondary" onclick="cancel()">
+      Cancel
+    </button>
+  </div>
+
+  <script>
+    var isProcessing = false;
+    
+    onmessage = function(event) {
+      var msg = event.data.pluginMessage;
+      
+      if (msg.type === 'ready') {
+        console.log('Plugin ready');
+      } else if (msg.type === 'status') {
+        showStatus(msg.message, 'info');
+      } else if (msg.type === 'success') {
+        showStatus(msg.message, 'success');
+        setProcessing(false);
+      } else if (msg.type === 'error') {
+        showStatus(msg.message, 'error');
+        setProcessing(false);
+      }
+    };
+    
+    function validateInputs() {
+      var apiKey = document.getElementById('apiKey').value.trim();
+      var spreadsheetId = document.getElementById('spreadsheetId').value.trim();
+      var isValid = apiKey.length > 0 && spreadsheetId.length > 0;
+      document.getElementById('testBtn').disabled = !isValid;
+      document.getElementById('generateBtn').disabled = !isValid;
+    }
+    
+    function testConnection() {
+      var apiKey = document.getElementById('apiKey').value.trim();
+      var spreadsheetId = document.getElementById('spreadsheetId').value.trim();
+      
+      setProcessing(true);
+      
+      parent.postMessage({
+        pluginMessage: {
+          type: 'test-connection',
+          apiKey: apiKey,
+          spreadsheetId: spreadsheetId
+        }
+      }, '*');
+    }
+    
+    function startGeneration() {
+      var apiKey = document.getElementById('apiKey').value.trim();
+      var spreadsheetId = document.getElementById('spreadsheetId').value.trim();
+      
+      if (!confirm('This will create new pages in your current Figma file. Continue?')) {
+        return;
+      }
+      
+      setProcessing(true);
+      
+      parent.postMessage({
+        pluginMessage: {
+          type: 'start-generation',
+          apiKey: apiKey,
+          spreadsheetId: spreadsheetId
+        }
+      }, '*');
+    }
+    
+    function cancel() {
+      parent.postMessage({
+        pluginMessage: { type: 'cancel' }
+      }, '*');
+    }
+    
+    function setProcessing(processing) {
+      isProcessing = processing;
+      var generateBtn = document.getElementById('generateBtn');
+      var testBtn = document.getElementById('testBtn');
+      var loading = document.getElementById('loading');
+      
+      if (processing) {
+        generateBtn.disabled = true;
+        testBtn.disabled = true;
+        loading.style.display = 'block';
+      } else {
+        validateInputs();
+        loading.style.display = 'none';
+      }
+    }
+    
+    function showStatus(message, type) {
+      var status = document.getElementById('status');
+      status.textContent = message;
+      status.className = 'status ' + type;
+      status.style.display = 'block';
+      
+      if (type === 'success') {
+        setTimeout(function() {
+          status.style.display = 'none';
+        }, 5000);
+      }
+    }
+  </script>
+</body>
+</html>
